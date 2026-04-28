@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Galaxia Amor 💖</title>
+
+<style>
+body {
+  margin:0;
+  overflow:hidden;
+  background:black;
+}
+
+canvas {
+  display:block;
+  touch-action: none;
+}
+
+button {
+ position:fixed;
+ bottom:20px;
+ left:20px;
+ background:#ff4da6;
+ color:white;
+ border:none;
+ padding:10px 15px;
+ border-radius:10px;
+ cursor:pointer;
+ font-size:16px;
+}
+</style>
+</head>
+
+<body>
+
+<button onclick="musica()">🎵 Música</button>
+<canvas id="c"></canvas>
+
+<audio id="music" loop>
+  <source src="TU_MUSICA.mp3" type="audio/mpeg">
+</audio>
+
+<script>
+const canvas = document.getElementById("c");
+const ctx = canvas.getContext("2d");
+
+const dpr = Math.min(window.devicePixelRatio, 2);
+
+function resize(){
+  canvas.width = innerWidth * dpr;
+  canvas.height = innerHeight * dpr;
+  canvas.style.width = innerWidth + "px";
+  canvas.style.height = innerHeight + "px";
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+}
+resize();
+window.addEventListener("resize", resize);
+
+let scale = 1;
+let offsetX = 0, offsetY = 0;
+let time = 0;
+
+const STAR_COUNT = 800;
+let estrellas = new Float32Array(STAR_COUNT * 3);
+
+for(let i=0;i<STAR_COUNT*3;i+=3){
+  estrellas[i] = Math.random()*innerWidth;
+  estrellas[i+1] = Math.random()*innerHeight;
+  estrellas[i+2] = Math.random()*1.5;
+}
+
+const frases = [
+"Te amo💕","Eres mi todo💖","Mi luz🤍","Mi princesita 🌹",
+"Mi niña hermosa 🤍","Mi mujer 💗","Mi enanita ❤️",
+"Mi esposita ✨","Mi vida entera 💫",
+"Feliz 3 meses 🎉","La mujer más guapa 🤍","Mi ojitos lindos 🤩"
+];
+
+let textos = [];
+for(let i=0;i<140;i++){
+ textos.push({
+   x: Math.random()*3000-1500,
+   y: Math.random()*3000-1500,
+   z: Math.random()*700,
+   text: frases[Math.floor(Math.random()*frases.length)],
+   size: 12 + Math.random()*6
+ });
+}
+
+let particulas = [];
+
+function explosion(x,y){
+ for(let i=0;i<40;i++){
+  particulas.push({
+    x:x,
+    y:y,
+    vx:(Math.random()-0.5)*5,
+    vy:(Math.random()-0.5)*5,
+    life:50
+  });
+ }
+}
+
+function draw(){
+ requestAnimationFrame(draw);
+
+ time += 0.01;
+
+ ctx.fillStyle="black";
+ ctx.fillRect(0,0,innerWidth,innerHeight);
+
+ ctx.fillStyle="white";
+ for(let i=0;i<estrellas.length;i+=3){
+   ctx.fillRect(estrellas[i], estrellas[i+1], estrellas[i+2], estrellas[i+2]);
+ }
+
+ ctx.save();
+ ctx.translate(innerWidth/2 + offsetX, innerHeight/2 + offsetY);
+ ctx.scale(scale, scale);
+
+ ctx.rotate(time * 0.05);
+
+ let grad = ctx.createRadialGradient(0,0,30,0,0,400);
+ grad.addColorStop(0,"#ff4da6");
+ grad.addColorStop(0.3,"#660033");
+ grad.addColorStop(1,"black");
+
+ ctx.fillStyle=grad;
+ ctx.beginPath();
+ ctx.arc(0,0,400,0,Math.PI*2);
+ ctx.fill();
+
+ ctx.fillStyle="black";
+ ctx.beginPath();
+ ctx.arc(0,0,90,0,Math.PI*2);
+ ctx.fill();
+
+ ctx.save();
+ ctx.rotate(-time * 0.3);
+ ctx.fillStyle="#ff4da6";
+ ctx.font="40px Arial";
+ ctx.textAlign="center";
+ ctx.fillText("Ludmila 💖",0,0);
+ ctx.restore();
+
+ textos.forEach(t=>{
+   t.z -= 1;
+   if(t.z < 1){ t.z = 700; }
+
+   let depth = 1 + t.z/700;
+
+   ctx.font=(t.size/depth)+"px Arial";
+   ctx.fillStyle="white";
+   ctx.fillText(t.text, t.x/depth, t.y/depth);
+ });
+
+ particulas.forEach(p=>{
+   p.x += p.vx;
+   p.y += p.vy;
+   p.life--;
+   ctx.fillStyle="#ff4da6";
+   ctx.fillRect(p.x,p.y,2,2);
+ });
+
+ particulas = particulas.filter(p=>p.life>0);
+
+ ctx.restore();
+}
+draw();
+
+// TOUCH + MOUSE
+let pointers = new Map();
+let lastDistance = null;
+
+function getDistance(p1, p2){
+  const dx = p1.x - p2.x;
+  const dy = p1.y - p2.y;
+  return Math.sqrt(dx*dx + dy*dy);
+}
+
+function getMidpoint(p1, p2){
+  return {
+    x: (p1.x + p2.x)/2,
+    y: (p1.y + p2.y)/2
+  };
+}
+
+canvas.addEventListener("pointerdown", e=>{
+  canvas.setPointerCapture(e.pointerId);
+
+  pointers.set(e.pointerId, {
+    x: e.clientX,
+    y: e.clientY
+  });
+
+  if(pointers.size === 1){
+    explosion(
+      e.clientX - innerWidth/2 - offsetX,
+      e.clientY - innerHeight/2 - offsetY
+    );
+  }
+});
+
+canvas.addEventListener("pointermove", e=>{
+  if(!pointers.has(e.pointerId)) return;
+
+  let prev = pointers.get(e.pointerId);
+  let dx = e.clientX - prev.x;
+  let dy = e.clientY - prev.y;
+
+  pointers.set(e.pointerId, {
+    x: e.clientX,
+    y: e.clientY
+  });
+
+  if(pointers.size === 1){
+    offsetX += dx;
+    offsetY += dy;
+  }
+
+  if(pointers.size === 2){
+    const pts = Array.from(pointers.values());
+    let dist = getDistance(pts[0], pts[1]);
+
+    if(lastDistance){
+      let zoom = dist / lastDistance;
+
+      let mid = getMidpoint(pts[0], pts[1]);
+
+      const mx = mid.x - innerWidth/2;
+      const my = mid.y - innerHeight/2;
+
+      offsetX -= mx * (zoom - 1);
+      offsetY -= my * (zoom - 1);
+
+      scale *= zoom;
+      scale = Math.min(Math.max(0.4, scale), 4);
+    }
+
+    lastDistance = dist;
+  }
+});
+
+function removePointer(e){
+  pointers.delete(e.pointerId);
+  if(pointers.size < 2){
+    lastDistance = null;
+  }
+}
+
+canvas.addEventListener("pointerup", removePointer);
+canvas.addEventListener("pointercancel", removePointer);
+canvas.addEventListener("pointerleave", removePointer);
+
+canvas.addEventListener("wheel", e=>{
+ e.preventDefault();
+
+ const zoom = 1 - e.deltaY * 0.001;
+
+ const mouseX = e.clientX - innerWidth/2;
+ const mouseY = e.clientY - innerHeight/2;
+
+ offsetX -= mouseX * (zoom - 1);
+ offsetY -= mouseY * (zoom - 1);
+
+ scale *= zoom;
+ scale = Math.min(Math.max(0.4, scale), 4);
+});
+
+function musica(){
+ let m = document.getElementById("music");
+ m.paused ? m.play() : m.pause();
+}
+</script>
+
+</body>
+</html>
